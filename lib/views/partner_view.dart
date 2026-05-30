@@ -116,25 +116,32 @@ class _PartnerViewState extends State<PartnerView> {
             children: [
 
               /// HEADER
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Welcome Back',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                    ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Welcome Back',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        'Track her cycle insights easily',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 6),
-                  Text(
-                    'Track her cycle insights easily',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
-                  ),
+                  //SizedBox(width: 30,),
+                  profileAvatar(context)
                 ],
               ),
 
@@ -248,40 +255,49 @@ class _PartnerViewState extends State<PartnerView> {
               const SizedBox(height: 15),
 
               ///INSIGHTS LIST
-              SizedBox(
-                height: 130,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    insightContainers(
-                      color1: Colors.blue,
-                      color2: Colors.pink,
-                      icon: Icons.favorite_border,
-                      text: 'Sex',
-                    ),
-                    const SizedBox(width: 12),
-                    insightContainers(
-                      color1: Colors.purple,
-                      color2: Colors.orange,
-                      icon: Icons.medical_services,
-                      text: 'Reproductive Health',
-                    ),
-                    const SizedBox(width: 12),
-                    insightContainers(
-                      color1: Colors.white,
-                      color2: Colors.green,
-                      icon: Icons.local_hospital,
-                      text: 'Orgasm & Pleasure',
-                    ),
-                    const SizedBox(width: 12),
-                    insightContainers(
-                      color1: Colors.white,
-                      color2: Colors.green,
-                      icon: Icons.message,
-                      text: 'Sex Worries',
-                    ),
-                  ],
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.rectangle,
+                  border: Border.all(color: Colors.white,width: 1),
+                  borderRadius: BorderRadius.circular(12)
                 ),
+                child: Padding(padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    height: 130,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        insightContainers(
+                          color1: Colors.blue,
+                          color2: Colors.pink,
+                          icon: Icons.favorite_border,
+                          text: 'Sex',
+                        ),
+                        const SizedBox(width: 12),
+                        insightContainers(
+                          color1: Colors.purple,
+                          color2: Colors.orange,
+                          icon: Icons.medical_services,
+                          text: 'Reproductive Health',
+                        ),
+                        const SizedBox(width: 12),
+                        insightContainers(
+                          color1: Colors.white,
+                          color2: Colors.green,
+                          icon: Icons.local_hospital,
+                          text: 'Orgasm & Pleasure',
+                        ),
+                        const SizedBox(width: 12),
+                        insightContainers(
+                          color1: Colors.white,
+                          color2: Colors.green,
+                          icon: Icons.message,
+                          text: 'Sex Worries',
+                        ),
+                      ],
+                    ),
+                  ),
+                )
               ),
 
               const SizedBox(height: 30),

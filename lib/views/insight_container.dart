@@ -1,5 +1,6 @@
 //INSIGHT CONTAINER
 import'package:flutter/material.dart';
+import 'package:mypamba/views/user_profile.dart';
 Widget insightContainers({
   required Color color1,
   required Color color2,
@@ -60,5 +61,51 @@ Widget insightContainers({
         ),
       ],
     ),
+  );
+}
+
+//widget for navigating to profile page
+Widget profileAvatar(BuildContext context){
+  return Container(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          colors: [
+            Colors.white.withOpacity(0.3),
+            Colors.white.withOpacity(0.1),
+          ],
+        ),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white,
+          width: 2,
+        ),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [
+              Color(0xFF6A0DAD),
+              Color(0xFF1A0A2E),
+            ])
+        ),
+        child: CircleAvatar(
+          radius: 24,
+          backgroundColor: Colors.transparent,
+          child: IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => Profile()),
+              );
+            },
+            icon: const Icon(
+              Icons.person,
+              color: Colors.white,
+              size: 24,
+            ),
+            padding: EdgeInsets.zero,
+          ),
+        ),
+      )
   );
 }
