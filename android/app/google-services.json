@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "543525225550",
+    "project_id": "pamba-a2fd8",
+    "storage_bucket": "pamba-a2fd8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:543525225550:android:635afc5206810f132eef1f",
+        "android_client_info": {
+          "package_name": "com.odhiambo.mypamba"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "543525225550-55kno18p8q730v1e3vl7ts26t8687qgd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.odhiambo.mypamba",
+            "certificate_hash": "0f3309b6f66722d9880500a99d4838f1141cc8fc"
+          }
+        },
+        {
+          "client_id": "543525225550-nagd6ve3urv5v4m0cshb9af5bgtn2n4d.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD41QQ-GQPZ0wEXhOG1DeFLoR-yWfQa6Ic"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "543525225550-nagd6ve3urv5v4m0cshb9af5bgtn2n4d.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "543525225550-hl78maes1vvdhndih449be8mbnbivgn8.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.odhiambo.mypamba"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
