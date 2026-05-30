@@ -23,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen>
   String _displayText = '';
   int _currentIndex = 0;
   Timer? _typingTimer;
-  bool _isStartButtonActive = falsegi;
+  bool _isStartButtonActive = false;
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
