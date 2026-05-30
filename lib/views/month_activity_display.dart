@@ -409,21 +409,10 @@ class _MonthActivityDisplayState extends State<MonthActivityDisplay> {
             ),
           ),
           const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () {
-
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('Add Activity'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: primaryPurple,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-            ),
-          ),
+          Text(
+              'Go to calender,\nClick on a date to add activities',
+            style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+          )
         ],
       ),
     );

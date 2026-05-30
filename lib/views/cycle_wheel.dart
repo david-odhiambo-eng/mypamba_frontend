@@ -423,7 +423,7 @@ class _CyclePainter extends CustomPainter {
       date: earlyOvulation,
     ),
     _Segment(
-      label: 'Approximate\nOvulation Date',
+      label: 'Ovulation\nDay',
       color: _teal900,
       startDeg: 150,
       sweepDeg: 60,
