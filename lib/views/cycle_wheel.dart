@@ -399,7 +399,7 @@ class _CyclePainter extends CustomPainter {
 
   List<_Segment> get _segments => [
     _Segment(
-      label: 'Start of\nNext Period',
+      label: 'Start of\nYour Period',
       color: _pink,
       startDeg: -90,
       sweepDeg: 90,
@@ -407,7 +407,7 @@ class _CyclePainter extends CustomPainter {
       date: startOfPeriod,
     ),
     _Segment(
-      label: 'End of\nNext Period',
+      label: 'End of\nYour Period',
       color: _pink,
       startDeg: 0,
       sweepDeg: 90,
