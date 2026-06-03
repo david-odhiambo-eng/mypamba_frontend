@@ -5,6 +5,7 @@ import 'package:mypamba/dates/retrieve_dates.dart';
 import 'package:mypamba/views/calculator.dart';
 import 'package:mypamba/views/calendar.dart';
 import 'package:mypamba/views/insight_container.dart';
+import 'package:mypamba/views/painter_test.dart';
 import 'package:mypamba/views/partner.dart';
 import 'package:mypamba/views/pregnancy.dart';
 import 'package:mypamba/views/user_profile.dart';
@@ -948,9 +949,9 @@ class _HomeState extends State<LandingPage> {
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(130),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(10, 12, 16, 0),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
               children: [
                 Container(
@@ -969,8 +970,10 @@ class _HomeState extends State<LandingPage> {
                   child: IconButton(
                       onPressed: (){
                         Navigator.push(context,
-                            MaterialPageRoute(builder: (context) => Calendar())
-                        );
+                            MaterialPageRoute(builder: (context) => PainterTest()));
+                        // Navigator.push(context,
+                        //     MaterialPageRoute(builder: (context) => Calendar())
+                        // );
                       },
                       icon: Icon(Icons.calendar_month,
                         color: Colors.white,
