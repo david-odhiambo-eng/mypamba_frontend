@@ -575,8 +575,6 @@ class _HomeState extends State<Home> {
               await deletePregnancy(userId: userId!);
               deleteAllPregnancyData();
               setState(() => isPregId = false);
-              //await deletePregState(userId: userId);
-              //await updatePeriodState(userId: userId, status: 'active');
               Navigator.of(context).pop();
             },
             icon: const Icon(Icons.delete),

@@ -710,6 +710,7 @@ class _UserDatesState extends State<UserDates> {
               _isLoading = true;
             });
             if(record.success){
+              await createPeriodState(userId: userId, status: 'active');
               await _deleteDates();
               deleteAllDateRecords();
               _showMessage(
@@ -734,11 +735,6 @@ class _UserDatesState extends State<UserDates> {
             setState(() {
               _isLoading = false;
             });
-            final userId = await _getUserId();
-            //create period state table
-            try{
-              //await createPeriodState(userId: userId!, status: 'active');
-            }catch(e){}
           }
         },
         style: ElevatedButton.styleFrom(

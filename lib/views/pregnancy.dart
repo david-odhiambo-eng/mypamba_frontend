@@ -236,7 +236,6 @@ class _TrackState extends State<Track> {
                                               firstDayOfLastPeriod: _selectedDay!
                                           );
                                           try{
-                                            //await deletePregnancy(userId: userId!);
                                             final response = await createPregnancyRecord(
                                                 userId: userId!,
                                                 startDate: _selectedDay!,
@@ -252,8 +251,7 @@ class _TrackState extends State<Track> {
                                               setState(() {
                                                 isPregId = true;
                                               });
-                                              //await createPregState(userId: userId, status: 'active');
-                                              //await updatePeriodState(userId: userId, status: 'empty');
+                                              await updatePeriodState(userId: userId, status: 'empty');
                                             }else{
                                               _showMessage(
                                                   message: 'An error has occurred',

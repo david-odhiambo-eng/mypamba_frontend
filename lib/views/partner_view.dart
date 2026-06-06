@@ -24,86 +24,7 @@ class _PartnerViewState extends State<PartnerView> {
   @override
   void initState(){
     super.initState();
-    _loadDates();
-
   }
-
-  //automatically load dates
-  void _loadDates()async{
-    setState(() {
-      _isLoading = true;
-    });
-    final partnerId = await getPartnerIdF();
-    if(partnerId != null){
-      try {
-        setState(() {
-          _dateIdController.text = partnerId;
-        });
-        List<String> userInfo = _dateIdController.text.split('.');
-        final userId = userInfo.first;
-        final dateId = userInfo.last;
-
-        _validatePartnerId(
-          userId: userId,
-          dateId: dateId,
-        );
-        await _retrieveDateId();
-        setState(() {
-          _isDatesRetrieved = true;
-        });
-        await _retrieveServerDates();
-
-      } catch (e) {
-        _showMessage(message: '', color: Colors.red);
-      }
-    }
-  }
-
-  //retrieving dateId
-  //retrieving date id
-  Future<void> _retrieveDateId()async{
-    List<String> userInfo = _dateIdController.text.split('.');
-    final userId = userInfo.first;
-    try{
-      final response = await retrieveDateId(userId: userId);
-      final dateId = response.dateId;
-      _storeDates['datesTableId'] =  dateId;
-    }catch(e){
-      throw Exception('$e');
-    }
-  }
-  //validating partner id
-  Future<bool> _validatePartnerId({
-    required String userId,
-    required String dateId,
-  }) async {
-    final user = await checkUser(
-      userId: userId,
-      dateId: dateId,
-    );
-
-    if (user.isUser) {
-      _showMessage(
-        message: 'Partner Info verified successfully',
-        color: Colors.green,
-      );
-      setState(() {
-        _isUserVerified = true;
-      });
-      return true;
-    } else {
-      setState(() {
-        _isUserVerified = false;
-        deleteAllDateRecords();
-      });
-      _showMessage(
-        message: 'Could not verify partner info',
-        color: Colors.red,
-      );
-      return false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -175,43 +96,7 @@ class _PartnerViewState extends State<PartnerView> {
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.send, color: Colors.white),
-                        onPressed: () async {
-                          try {
-                            if (_dateIdController.text.isNotEmpty) {
-                              List<String> userInfo = _dateIdController.text.split('.');
-                              final userId = userInfo.first;
-                              final dateId = userInfo.last;
-
-                              final isValid = await _validatePartnerId(
-                                userId: userId,
-                                dateId: dateId,
-                              );
-
-                              if (isValid) {
-                                await _retrieveDateId(); // ✅ REQUIRED
-                                await _retrieveServerDates();
-
-                                setState(() {
-                                  _isDatesRetrieved = true;
-                                });
-
-                                await savePartnerId(partnerId: '$userId.$dateId');
-                              } else {
-                                _showMessage(
-                                  message: 'Wrong partner code, try again',
-                                  color: Colors.red,
-                                );
-                              }
-                            } else {
-                              _showMessage(
-                                message: 'Paste Partner code first',
-                                color: Colors.red,
-                              );
-                            }
-                          } catch (e) {
-                            _showMessage(message: 'Wrong access code or you have been removed by partner', color: Colors.red);
-                          }
-                        },
+                        onPressed: () async {},
                       ),
                     ),
                   ),

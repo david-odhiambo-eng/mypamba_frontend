@@ -13,9 +13,9 @@ class CheckUser {
 
 Future<CheckUser> checkUser({
 required String userId,
-required String dateId})async{
+})async{
   final baseUrl = dotenv.env['BASE_URL'];
-  final url = Uri.parse('$baseUrl/user-exists/$userId/$dateId');
+  final url = Uri.parse('$baseUrl/user-exists/$userId');
   final headers = {'Content-Type': 'application/json'};
 
   try{
