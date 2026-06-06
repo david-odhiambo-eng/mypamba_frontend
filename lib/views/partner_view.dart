@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mypamba/constants/color_consts.dart';
 import 'package:mypamba/dates/check_user.dart';
+import 'package:mypamba/periodState/get_period_state.dart';
 
+import '../constants/image_paths.dart';
 import '../dates/get_date_id.dart';
 import '../dates/retrieve_dates.dart';
+import '../pregnancy/retrieve_due_date.dart';
 import '../sharedPreference/dates_prefs.dart';
+import '../sharedPreference/pregnancy_prefs.dart';
+import '../sharedPreference/shared_prefs.dart';
 import 'insight_container.dart';
 class PartnerView extends StatefulWidget {
   const PartnerView({super.key});
@@ -15,15 +21,44 @@ class PartnerView extends StatefulWidget {
 
 class _PartnerViewState extends State<PartnerView> {
   final Map<String, dynamic> _storeDates = {};
-  late final TextEditingController _dateIdController = TextEditingController();
+  late final TextEditingController _userIdController = TextEditingController();
   bool _isDatesRetrieved = false;
-  bool _isUserVerified = false;
   bool _isLoading = false;
+  bool _isPregActive = false;
+  bool _isPeriodActive = false;
+
+  final Map<String, dynamic>_pregnancyUiElementsMap = {};
+  final List<int> _futureDates = [0];
+  late DateTime today;
+
+  //getting user id
+  Future<String?> _getUserId() => getUserId();
+  Future<String?> _getPregId() => getUserPregId();
+  Future<String?> _getStartDate() => getPregStartDate();
+  Future<String?> _getDueDate() => getDueDate();
+
+  //checking pregnancy/period state
+
+  void _loadPeriodOrPregData()async{
+    final state = await getPeriodState(userId: _userIdController.text);
+    if(state.status == 'active'){
+      _retrieveServerDates();
+      setState(() {
+        _isPeriodActive = true;
+      });
+    }else if(state.status == 'empty'){
+      setState(() {
+        _isPregActive = true;
+      });
+    }else{}
+
+  }
 
 
   @override
   void initState(){
     super.initState();
+    _loadPeriodOrPregData();
   }
   @override
   Widget build(BuildContext context) {
@@ -83,7 +118,7 @@ class _PartnerViewState extends State<PartnerView> {
                   ],
                 ),
                 child: TextField(
-                  controller: _dateIdController,
+                  controller: _userIdController,
                   style: const TextStyle(fontSize: 14),
                   decoration: InputDecoration(
                     border: InputBorder.none,
@@ -96,7 +131,9 @@ class _PartnerViewState extends State<PartnerView> {
                       ),
                       child: IconButton(
                         icon: const Icon(Icons.send, color: Colors.white),
-                        onPressed: () async {},
+                        onPressed: () async {
+                          _loadPeriodOrPregData();
+                        },
                       ),
                     ),
                   ),
@@ -108,8 +145,8 @@ class _PartnerViewState extends State<PartnerView> {
               ///CYCLE DISPLAY
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 400),
-                child: _isDatesRetrieved
-                    ? _showCycleInfo()
+                child: _isPeriodActive
+                    ? _showCycleInfo() : _isPregActive ? _showPregnancyInfo()
                     : Container(
                   height: 180,
                   alignment: Alignment.center,
@@ -756,7 +793,6 @@ class _PartnerViewState extends State<PartnerView> {
               ),
 
             const Spacer(),
-
             /// SUBTLE FOOTER
             Row(
               children: [
@@ -785,104 +821,373 @@ class _PartnerViewState extends State<PartnerView> {
 
   }
 
+  //pregnancy UI elements
+  List<dynamic> _pregnancyUiElements({
+    required DateTime firstDayOfLastPeriod,
+    required DateTime dueDate,
+  }){
+    setState(() {
+      today = DateTime.now().add(Duration(days: _futureDates.last));
+    });
+    final int currentPregnancyDay = today.difference(firstDayOfLastPeriod).inDays;
+    final int daysToGo = dueDate.difference(today).inDays;
+    final int currentWeek = (today.difference(firstDayOfLastPeriod).inDays) ~/ 7;
+    final double percentageCovered = (currentPregnancyDay / 280) * 100;
+    final double percentageRemaining = (100 - percentageCovered);
+    return [
+      currentPregnancyDay,
+      daysToGo,
+      currentWeek,
+      percentageCovered,
+      percentageRemaining,
+      dueDate
+    ];
+  }
+
+  //retrieve due dates
+  void _retrieveDueDate()async{
+    final pregId = await _getPregId();
+    final userId = await _getUserId();
+    if(pregId == null){
+      try{
+        final response = await retrieveDueDate(userId: userId!);
+        deleteAllDateRecords();
+        if(response.success){
+          final List<dynamic> pregnancyDates = _pregnancyUiElements(
+              firstDayOfLastPeriod: DateTime.parse(response.startDate),
+              dueDate: DateTime.parse(response.dueDate)
+          );
+          setState(() {
+            _pregnancyUiElementsMap['currentPregnancyDate'] = pregnancyDates[0];
+            _pregnancyUiElementsMap['daysToGo'] = pregnancyDates[1];
+            _pregnancyUiElementsMap['currentWeek'] = pregnancyDates[2];
+            _pregnancyUiElementsMap['percentageCovered'] = pregnancyDates[3];
+            _pregnancyUiElementsMap['percentageRemaining'] = pregnancyDates[4];
+            _pregnancyUiElementsMap['dueDate'] = pregnancyDates[5];
+          });
+        }else{
+          _showMessage(
+              message: 'An error has occurred', color: Colors.red);
+        }
+      }catch(e){
+        _showMessage(
+            message: 'loading...', color: Colors.green);
+      }
+    }else{
+      final startDate = await _getStartDate();
+      final dueDate = await _getDueDate();
+      final List<dynamic> pregnancyDates = _pregnancyUiElements(
+          firstDayOfLastPeriod: DateTime.parse(startDate!),
+          dueDate: DateTime.parse(dueDate!)
+      );
+      setState(() {
+        _pregnancyUiElementsMap['currentPregnancyDate'] = pregnancyDates[0];
+        _pregnancyUiElementsMap['daysToGo'] = pregnancyDates[1];
+        _pregnancyUiElementsMap['currentWeek'] = pregnancyDates[2];
+        _pregnancyUiElementsMap['percentageCovered'] = pregnancyDates[3];
+        _pregnancyUiElementsMap['percentageRemaining'] = pregnancyDates[4];
+        _pregnancyUiElementsMap['dueDate'] = pregnancyDates[5];
+      });
+    }
+  }
+
 
   //retrieving dates:
   Future<void> _retrieveServerDates() async {
 
-    List<String> copiedList = _dateIdController.text.split('.');
-    final userId = copiedList.first;
-    final dateId = copiedList.last;
-    if(_storeDates['datesTableId'] == dateId ){
-      try {
-        final dates = await retrievePeriodDates(userId: userId);
-        if (dates.success) {
-          setState(() {
-            // Early ovulation
-            _storeDates['earlyOvulation'] = DateTime.parse(dates.earlyOvulation);
-            _storeDates['eo2'] = DateTime.parse(dates.eo2);
-            _storeDates['eo3'] = DateTime.parse(dates.eo3);
-            _storeDates['eo4'] = DateTime.parse(dates.eo4);
-            _storeDates['eo5'] = DateTime.parse(dates.eo5);
-            _storeDates['eo6'] = DateTime.parse(dates.eo6);
-            _storeDates['eo7'] = DateTime.parse(dates.eo7);
-            _storeDates['eo8'] = DateTime.parse(dates.eo8);
-            _storeDates['eo9'] = DateTime.parse(dates.eo9);
-            _storeDates['eo10'] = DateTime.parse(dates.eo10);
-            _storeDates['eo11'] = DateTime.parse(dates.eo11);
-            _storeDates['eo12'] = DateTime.parse(dates.eo12);
+    String userId = _userIdController.text;
+    try {
+      final dates = await retrievePeriodDates(userId: userId);
+      if (dates.success) {
+        setState(() {
+          // Early ovulation
+          _storeDates['earlyOvulation'] = DateTime.parse(dates.earlyOvulation);
+          _storeDates['eo2'] = DateTime.parse(dates.eo2);
+          _storeDates['eo3'] = DateTime.parse(dates.eo3);
+          _storeDates['eo4'] = DateTime.parse(dates.eo4);
+          _storeDates['eo5'] = DateTime.parse(dates.eo5);
+          _storeDates['eo6'] = DateTime.parse(dates.eo6);
+          _storeDates['eo7'] = DateTime.parse(dates.eo7);
+          _storeDates['eo8'] = DateTime.parse(dates.eo8);
+          _storeDates['eo9'] = DateTime.parse(dates.eo9);
+          _storeDates['eo10'] = DateTime.parse(dates.eo10);
+          _storeDates['eo11'] = DateTime.parse(dates.eo11);
+          _storeDates['eo12'] = DateTime.parse(dates.eo12);
 
-            // Peak ovulation
-            _storeDates['peakOvulation'] = DateTime.parse(dates.ovulationDate);
-            _storeDates['no2'] = DateTime.parse(dates.no2);
-            _storeDates['no3'] = DateTime.parse(dates.no3);
-            _storeDates['no4'] = DateTime.parse(dates.no4);
-            _storeDates['no5'] = DateTime.parse(dates.no5);
-            _storeDates['no6'] = DateTime.parse(dates.no6);
-            _storeDates['no7'] = DateTime.parse(dates.no7);
-            _storeDates['no8'] = DateTime.parse(dates.no8);
-            _storeDates['no9'] = DateTime.parse(dates.no9);
-            _storeDates['no10'] = DateTime.parse(dates.no10);
-            _storeDates['no11'] = DateTime.parse(dates.no11);
-            _storeDates['no12'] = DateTime.parse(dates.no12);
+          // Peak ovulation
+          _storeDates['peakOvulation'] = DateTime.parse(dates.ovulationDate);
+          _storeDates['no2'] = DateTime.parse(dates.no2);
+          _storeDates['no3'] = DateTime.parse(dates.no3);
+          _storeDates['no4'] = DateTime.parse(dates.no4);
+          _storeDates['no5'] = DateTime.parse(dates.no5);
+          _storeDates['no6'] = DateTime.parse(dates.no6);
+          _storeDates['no7'] = DateTime.parse(dates.no7);
+          _storeDates['no8'] = DateTime.parse(dates.no8);
+          _storeDates['no9'] = DateTime.parse(dates.no9);
+          _storeDates['no10'] = DateTime.parse(dates.no10);
+          _storeDates['no11'] = DateTime.parse(dates.no11);
+          _storeDates['no12'] = DateTime.parse(dates.no12);
 
-            // Late ovulation
-            _storeDates['lateOvulation'] = DateTime.parse(dates.lateOvulation);
-            _storeDates['lo2'] = DateTime.parse(dates.lo2);
-            _storeDates['lo3'] = DateTime.parse(dates.lo3);
-            _storeDates['lo4'] = DateTime.parse(dates.lo4);
-            _storeDates['lo5'] = DateTime.parse(dates.lo5);
-            _storeDates['lo6'] = DateTime.parse(dates.lo6);
-            _storeDates['lo7'] = DateTime.parse(dates.lo7);
-            _storeDates['lo8'] = DateTime.parse(dates.lo8);
-            _storeDates['lo9'] = DateTime.parse(dates.lo9);
-            _storeDates['lo10'] = DateTime.parse(dates.lo10);
-            _storeDates['lo11'] = DateTime.parse(dates.lo11);
-            _storeDates['lo12'] = DateTime.parse(dates.lo12);
+          // Late ovulation
+          _storeDates['lateOvulation'] = DateTime.parse(dates.lateOvulation);
+          _storeDates['lo2'] = DateTime.parse(dates.lo2);
+          _storeDates['lo3'] = DateTime.parse(dates.lo3);
+          _storeDates['lo4'] = DateTime.parse(dates.lo4);
+          _storeDates['lo5'] = DateTime.parse(dates.lo5);
+          _storeDates['lo6'] = DateTime.parse(dates.lo6);
+          _storeDates['lo7'] = DateTime.parse(dates.lo7);
+          _storeDates['lo8'] = DateTime.parse(dates.lo8);
+          _storeDates['lo9'] = DateTime.parse(dates.lo9);
+          _storeDates['lo10'] = DateTime.parse(dates.lo10);
+          _storeDates['lo11'] = DateTime.parse(dates.lo11);
+          _storeDates['lo12'] = DateTime.parse(dates.lo12);
 
-            // Start of period
-            _storeDates['startOfPeriod'] = DateTime.parse(dates.periodDate);
-            _storeDates['npm2'] = DateTime.parse(dates.npm2);
-            _storeDates['npm3'] = DateTime.parse(dates.npm3);
-            _storeDates['npm4'] = DateTime.parse(dates.npm4);
-            _storeDates['npm5'] = DateTime.parse(dates.npm5);
-            _storeDates['npm6'] = DateTime.parse(dates.npm6);
-            _storeDates['npm7'] = DateTime.parse(dates.npm7);
-            _storeDates['npm8'] = DateTime.parse(dates.npm8);
-            _storeDates['npm9'] = DateTime.parse(dates.npm9);
-            _storeDates['npm10'] = DateTime.parse(dates.npm10);
-            _storeDates['npm11'] = DateTime.parse(dates.npm11);
-            _storeDates['npm12'] = DateTime.parse(dates.npm12);
+          // Start of period
+          _storeDates['startOfPeriod'] = DateTime.parse(dates.periodDate);
+          _storeDates['npm2'] = DateTime.parse(dates.npm2);
+          _storeDates['npm3'] = DateTime.parse(dates.npm3);
+          _storeDates['npm4'] = DateTime.parse(dates.npm4);
+          _storeDates['npm5'] = DateTime.parse(dates.npm5);
+          _storeDates['npm6'] = DateTime.parse(dates.npm6);
+          _storeDates['npm7'] = DateTime.parse(dates.npm7);
+          _storeDates['npm8'] = DateTime.parse(dates.npm8);
+          _storeDates['npm9'] = DateTime.parse(dates.npm9);
+          _storeDates['npm10'] = DateTime.parse(dates.npm10);
+          _storeDates['npm11'] = DateTime.parse(dates.npm11);
+          _storeDates['npm12'] = DateTime.parse(dates.npm12);
 
-            // End of period
-            _storeDates['endOfPeriod'] = DateTime.parse(dates.endOfNextPeriod);
-            _storeDates['enp2'] = DateTime.parse(dates.enp2);
-            _storeDates['enp3'] = DateTime.parse(dates.enp3);
-            _storeDates['enp4'] = DateTime.parse(dates.enp4);
-            _storeDates['enp5'] = DateTime.parse(dates.enp5);
-            _storeDates['enp6'] = DateTime.parse(dates.enp6);
-            _storeDates['enp7'] = DateTime.parse(dates.enp7);
-            _storeDates['enp8'] = DateTime.parse(dates.enp8);
-            _storeDates['enp9'] = DateTime.parse(dates.enp9);
-            _storeDates['enp10'] = DateTime.parse(dates.enp10);
-            _storeDates['enp11'] = DateTime.parse(dates.enp11);
-            _storeDates['enp12'] = DateTime.parse(dates.enp12);
+          // End of period
+          _storeDates['endOfPeriod'] = DateTime.parse(dates.endOfNextPeriod);
+          _storeDates['enp2'] = DateTime.parse(dates.enp2);
+          _storeDates['enp3'] = DateTime.parse(dates.enp3);
+          _storeDates['enp4'] = DateTime.parse(dates.enp4);
+          _storeDates['enp5'] = DateTime.parse(dates.enp5);
+          _storeDates['enp6'] = DateTime.parse(dates.enp6);
+          _storeDates['enp7'] = DateTime.parse(dates.enp7);
+          _storeDates['enp8'] = DateTime.parse(dates.enp8);
+          _storeDates['enp9'] = DateTime.parse(dates.enp9);
+          _storeDates['enp10'] = DateTime.parse(dates.enp10);
+          _storeDates['enp11'] = DateTime.parse(dates.enp11);
+          _storeDates['enp12'] = DateTime.parse(dates.enp12);
 
-            _storeDates['periodLength'] = int.tryParse(dates.periodLength);
-          });
-        } else {
-          _showMessage(message: 'Could not retrieve dates', color: Colors.red);
-        }
-      } catch (e) {
-        _showMessage(message: '$e', color: Colors.red);
+          _storeDates['periodLength'] = int.tryParse(dates.periodLength);
+        });
+      } else {
+        _showMessage(message: 'Could not retrieve dates', color: Colors.red);
       }
+    } catch (e) {
+      _showMessage(message: '$e', color: Colors.red);
     }
 
+
+  }
+
+  //image path function
+  String? _returnWeeklyImagePath({required int currentWeek}) {
+    if (currentWeek < 1 || currentWeek > 40) {
+      return imagePaths[0];
+    }
+    return imagePaths[currentWeek - 1];
   }
 
 
   void _showMessage({required String message, required Color color}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: color),
+    );
+  }
+
+  //pregnancy UI elements
+  Widget _showPregnancyInfo() {
+    final double percentageCovered =
+    (_pregnancyUiElementsMap['percentageCovered'] as double);
+    final int currentWeek = _pregnancyUiElementsMap['currentWeek'] as int;
+    final int currentDay = _pregnancyUiElementsMap['currentPregnancyDate'] as int;
+    final int daysToGo = _pregnancyUiElementsMap['daysToGo'] as int;
+    final DateTime dueDate = _pregnancyUiElementsMap['dueDate'] as DateTime;
+
+    const textColor = Colors.white;
+    const subtleColor = Color(0xFFD4B8F0);
+
+    return SingleChildScrollView(
+        child: Padding(padding: EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Current date
+              Text(
+                DateFormat.yMMMEd().format(today),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: subtleColor,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 6),
+
+              // Due date label
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Colors.white.withOpacity(0.1),
+                    child: IconButton(
+                      onPressed: () async {
+                        final int last = _futureDates.last;
+                        final startDate = await _getStartDate();
+                        final simulatedToday = DateTime.now().add(Duration(days: last));
+                        final wouldBe = simulatedToday.subtract(Duration(days: 7));
+                        if (wouldBe.isAfter(DateTime.parse(startDate!))) {
+                          setState(() {
+                            _futureDates.add(last - 7);
+                          });
+                          _retrieveDueDate();
+                        }
+                      },
+                      icon: Icon(Icons.arrow_back_ios_new_outlined, color: Colors.white, size: 16),
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'YOUR BABY IS DUE ON',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: subtleColor, letterSpacing: 1.5),
+                    ),
+                  ),
+                  CircleAvatar(
+                    backgroundColor: Colors.white.withOpacity(0.1),
+                    child: IconButton(
+                      onPressed: () async {
+                        final int last = _futureDates.last;
+                        final dueDate = await _getDueDate();
+                        final simulatedToday = DateTime.now().add(Duration(days: last));
+                        final wouldBe = simulatedToday.add(Duration(days: 7));
+                        if (wouldBe.isBefore(DateTime.parse(dueDate!))) {
+                          setState(() {
+                            _futureDates.add(last + 7);
+                          });
+                          _retrieveDueDate();
+                        }
+                      },
+                      icon: Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+
+              // Due date value
+              Text(
+                DateFormat.yMMMEd().format(dueDate),
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w500,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Weekly image
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
+                  child: Image.asset(
+                    _returnWeeklyImagePath(currentWeek: currentWeek)!,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Day / week summary
+              RichText(
+                textAlign: TextAlign.center,
+                text: TextSpan(
+                  style: const TextStyle(fontSize: 15, color: subtleColor, height: 1.6),
+                  children: [
+                    const TextSpan(text: 'Day '),
+                    TextSpan(
+                      text: '$currentDay',
+                      style: const TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16),
+                    ),
+                    const TextSpan(text: '  ·  Week '),
+                    TextSpan(
+                      text: '$currentWeek',
+                      style: const TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16),
+                    ),
+                    const TextSpan(text: ' of your pregnancy journey'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Progress section
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.25),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [
+                        Text('Journey progress',
+                            style: TextStyle(fontSize: 12, color: subtleColor)),
+                        Text('Days remaining',
+                            style: TextStyle(fontSize: 12, color: subtleColor)),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: percentageCovered / 100.0,
+                        minHeight: 10,
+                        backgroundColor: Colors.white.withOpacity(0.15),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFF4CAF50)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${percentageCovered.toStringAsFixed(1)}%',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: Color(0xFF8BE08B),
+                          ),
+                        ),
+                        Text(
+                          '$daysToGo days to go',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        )
     );
   }
 }
